@@ -10,7 +10,7 @@ pause_button = tk.Button(window, text="Ⅱ",command=lambda: pause_timer())
 timer_label = tk.Label(window, text="00:01:00")
 timer_label.pack(expand=True)
 pause_button.pack(pady=(0,10))
-minimum_time = 20
+minimum_time = 3600
 paused_time = 0
 work_time = 0
 maximum1 = ""
@@ -39,35 +39,42 @@ def show_setup():
     minute_label = tk.Label(setup, text="Minutes:")
     minute_label.pack(pady=10)
     minute_entry.pack(pady=10)
+def create_start_button():
+    global start_button
+    start_button = tk.Button(setup, text="Start working", command=time_customization)
+    start_button.pack()
 def time_customization():
-    global minimum_time, start_button,total_seconds
+    global minimum_time, start_button,total_seconds,work_time
     hour = Fraction(hour_entry.get())
     minute = Fraction(minute_entry.get())
     total_seconds = round(hour*3600 + minute*60)
     if total_seconds < minimum_time:
-        start_button.config(text="Please enter a time of at least 1 hour.")
-        setup.after(3000, lambda: start_button.config(text="Start working"))
+        if work_time == 0:
+            start_button.config(text="Please enter a time of at least 1 hour.")
+            setup.after(2500, lambda: start_button.config(text="Start working"))
+        else:
+            window.deiconify()
+            update_timer(total_seconds,"work",total_seconds)
+            setup.destroy()
     else:
         window.deiconify()
         update_timer(total_seconds,"work",total_seconds)
         setup.destroy()
 show_setup()
-start_button = tk.Button(setup, text="Start working", command=time_customization)
-start_button.pack()
+create_start_button()
 def show_notification(notification_type,duration):
     global work_time,maximum,work_text,maximum1
     def continue_working():
         timer_label.config(text="00:00:00")
         notification.destroy()
         show_setup()
-        start_button = tk.Button(setup, text="Start working", command=time_customization)
-        start_button.pack()
+        create_start_button()
     def take_break():
         global work_time
         work_time = 0
-        timer_label.config(text="00:00:15")
+        timer_label.config(text="00:15:00")
         notification.destroy()
-        update_timer(15,"break",15)
+        update_timer(900,"break",900)
     notification = tk.Toplevel(window)
     notification.attributes("-topmost", True)
     notification.title("Notification")
@@ -113,8 +120,7 @@ def show_notification(notification_type,duration):
         def close_notification():
             notification.destroy()
             show_setup()
-            start_button = tk.Button(setup, text="Start working", command=time_customization)
-            start_button.pack()
+            create_start_button()
         close_button = tk.Button(notification, text="Close", command=close_notification)
         close_button.pack(expand = True)
 def update_timer(seconds,notification_type,duration):

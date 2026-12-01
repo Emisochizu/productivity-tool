@@ -83,8 +83,10 @@ def show_notification(notification_type,duration):
         work_time += duration
         if work_time > maximum:
             maximum = work_time
-            if maximum >= 3600:
+            if maximum > 3600:
                 maximum1 = str(maximum//3600) + " hours, " + str((maximum%3600)//60) + " minutes. "
+            elif maximum == 3600:
+                maximum1 = "1 hour. "
             elif maximum > 60:
                 maximum1 = str(maximum//60) + " minutes. "
             elif maximum == 60:

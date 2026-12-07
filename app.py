@@ -1,5 +1,9 @@
+import json
 import tkinter as tk
 from fractions import Fraction
+with open("data.json", "r") as file:
+    data = json.load(file)
+
 
 window = tk.Tk()
 window.withdraw()
@@ -12,9 +16,21 @@ timer_label.pack(expand=True)
 pause_button.pack(pady=(0,10))
 minimum_time = 3600
 paused_time = 0
+testing = False
 work_time = 0
-maximum1 = ""
-maximum = 0
+maximum = data["maximum"]
+def format_time(seconds):
+    if seconds > 3600:
+        return str(seconds//3600) + " hours, " + str((seconds%3600)//60) + " minutes. "
+    elif seconds == 3600:
+        return "1 hour. "
+    elif seconds > 60:
+        return str(seconds//60) + " minutes. "
+    elif seconds == 60:
+        return "1 minute. "
+    else:
+        return str(seconds) + " seconds. "
+maximum1 = format_time(maximum)
 work_text = ""
 def pause_timer():
     global paused_time,after_id
@@ -44,11 +60,17 @@ def create_start_button():
     start_button = tk.Button(setup, text="Start working", command=time_customization)
     start_button.pack()
 def time_customization():
-    global minimum_time, start_button,total_seconds,work_time
+    global minimum_time, start_button,total_seconds,work_time,testing
     hour = Fraction(hour_entry.get())
     minute = Fraction(minute_entry.get())
     total_seconds = round(hour*3600 + minute*60)
     if total_seconds < minimum_time:
+        if total_seconds == 10:
+            testing = True
+            window.deiconify()
+            update_timer(total_seconds,"work",total_seconds)
+            setup.destroy()
+            return
         if work_time == 0:
             start_button.config(text="Please enter a time of at least 1 hour.")
             setup.after(2500, lambda: start_button.config(text="Start working"))
@@ -63,7 +85,7 @@ def time_customization():
 show_setup()
 create_start_button()
 def show_notification(notification_type,duration):
-    global work_time,maximum,work_text,maximum1
+    global work_time,maximum,work_text,maximum1,testing
     def continue_working():
         timer_label.config(text="00:00:00")
         notification.destroy()
@@ -83,26 +105,13 @@ def show_notification(notification_type,duration):
         work_time += duration
         if work_time > maximum:
             maximum = work_time
-            if maximum > 3600:
-                maximum1 = str(maximum//3600) + " hours, " + str((maximum%3600)//60) + " minutes. "
-            elif maximum == 3600:
-                maximum1 = "1 hour. "
-            elif maximum > 60:
-                maximum1 = str(maximum//60) + " minutes. "
-            elif maximum == 60:
-                maximum1 = "1 minute. "
-            else:
-                maximum1 = str(maximum) + " seconds. "
-        if work_time > 3600:
-            work_text = str(work_time//3600) + " hours, " + str((work_time%3600)//60) + " minutes. "
-        elif work_time == 3600:
-            work_text = "1 hour. "
-        elif work_time > 60:
-            work_text = str(work_time//60) + " minutes. "
-        elif work_time == 60:
-            work_text = "1 minute. "
-        elif work_time < 60:
-            work_text = str(work_time) + " seconds. "
+            if testing == False:
+                data["maximum"] = maximum
+                with open("data.json", "w") as file:
+                    json.dump(data, file)
+            maximum = work_time
+            maximum1 = format_time(maximum)
+        work_text = format_time(work_time)
         accomplished = tk.Label(
             notification, 
             text="Congratulations! You reached your goal and worked for " + work_text + " Your longest working duration is " + maximum1 + " Do you want to take a break or continue working?",
@@ -118,6 +127,7 @@ def show_notification(notification_type,duration):
     elif notification_type =="break":
         work_time = 0
         stop = tk.Label(notification, text="Your break is over! Let's get back to work!")
+        testing = False
         stop.pack(expand = True)
         def close_notification():
             notification.destroy()

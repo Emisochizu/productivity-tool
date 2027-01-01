@@ -21,7 +21,10 @@ work_time = 0
 maximum = data["maximum"]
 def format_time(seconds):
     if seconds > 3600:
-        return str(seconds//3600) + " hours, " + str((seconds%3600)//60) + " minutes. "
+        if seconds//3600 == 1:
+            return "1 hour and " + str((seconds%3600)//60) + " minutes. "
+        elif seconds > 3600:
+            return str(seconds//3600) + " hours and " + str((seconds%3600)//60) + " minutes. "
     elif seconds == 3600:
         return "1 hour. "
     elif seconds > 60:
